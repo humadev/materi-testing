@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Todo E2E Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .completed { text-decoration: line-through; color: #9ca3af; }
+    </style>
+</head>
+<body class="bg-slate-100 flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-md bg-white rounded-lg shadow-xl p-6">
+        <h1 class="text-3xl font-bold text-slate-800 mb-4 text-center">Daftar Tugas</h1>
+
+        <!-- Form untuk menambah todo -->
+        <form id="todo-form" class="flex gap-2 mb-4">
+            <input 
+                type="text" 
+                id="todo-input" 
+                placeholder="Apa yang akan Anda lakukan?" 
+                class="flex-grow p-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                required
+            >
+            <button 
+                type="submit" 
+                class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 font-semibold"
+            >
+                Tambah
+            </button>
+        </form>
+
+        <!-- Filter Buttons -->
+        <div id="filter-buttons" class="flex justify-center gap-2 mb-4">
+            <button data-filter="all" class="filter-btn bg-slate-200 px-3 py-1 rounded-md text-sm text-slate-700">Semua</button>
+            <button data-filter="active" class="filter-btn px-3 py-1 rounded-md text-sm text-slate-700">Aktif</button>
+            <button data-filter="completed" class="filter-btn px-3 py-1 rounded-md text-sm text-slate-700">Selesai</button>
+        </div>
+
+        <!-- Daftar Todo -->
+        <ul id="todo-list" class="space-y-2">
+            <!-- Item todo akan dirender di sini oleh JavaScript -->
+        </ul>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('todo-form');
+            const input = document.getElementById('todo-input');
+            const todoList = document.getElementById('todo-list');
+            const filterButtons = document.getElementById('filter-buttons');
+
+            let todos = JSON.parse(localStorage.getItem('todos')) || [];
+            let currentFilter = 'all';
+
+            // --- FUNGSI UTAMA ---
+
+            const saveTodos = () => {
+                localStorage.setItem('todos', JSON.stringify(todos));
+            };
+
+            const renderTodos = () => {
+                todoList.innerHTML = '';
+                const filteredTodos = todos.filter(todo => {
+                    if (currentFilter === 'active') return !todo.completed;
+                    if (currentFilter === 'completed') return todo.completed;
+                    return true; // filter 'all'
+                });
+
+                if (filteredTodos.length === 0) {
+                    todoList.innerHTML = `<li class="text-center text-slate-500 p-4">Belum ada tugas.</li>`;
+                }
+
+                filteredTodos.forEach((todo, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between p-3 bg-slate-50 rounded-md shadow-sm';
+                    li.dataset.id = todo.id;
+
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = todo.text;
+                    textSpan.className = `flex-grow cursor-pointer ${todo.completed ? 'completed' : ''}`;
+                    textSpan.addEventListener('click', () => toggleTodo(todo.id));
+
+                    const deleteButton = document.createElement('button');
+                    deleteButton.textContent = 'Hapus';
+                    deleteButton.className = 'delete-btn ml-4 bg-red-500 text-white px-3 py-1 rounded-md text-sm hover:bg-red-600';
+                    deleteButton.addEventListener('click', () => deleteTodo(todo.id));
+                    
+                    li.appendChild(textSpan);
+                    li.appendChild(deleteButton);
+                    todoList.appendChild(li);
+                });
+            };
+
+            const addTodo = (text) => {
+                if(text.trim() === '') return;
+                const newTodo = {
+                    id: Date.now(),
+                    text: text.trim(),
+                    completed: false,
+                };
+                todos.push(newTodo);
+                saveTodos();
+                renderTodos();
+            };
+
+            const toggleTodo = (id) => {
+                todos = todos.map(todo => 
+                    todo.id === id ? { ...todo, completed: !todo.completed } : todo
+                );
+                saveTodos();
+                renderTodos();
+            };
+
+            const deleteTodo = (id) => {
+                todos = todos.filter(todo => todo.id !== id);
+                saveTodos();
+                renderTodos();
+            };
+
+            // --- EVENT LISTENERS ---
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addTodo(input.value);
+                input.value = '';
+            });
+
+            filterButtons.addEventListener('click', (e) => {
+                if (e.target.matches('.filter-btn')) {
+                    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('bg-slate-200'));
+                    e.target.classList.add('bg-slate-200');
+                    currentFilter = e.target.dataset.filter;
+                    renderTodos();
+                }
+            });
+
+            // Inisialisasi
+            renderTodos();
+        });
+    </script>
+</body>
+</html>
